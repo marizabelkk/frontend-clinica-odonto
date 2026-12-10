@@ -177,7 +177,43 @@ class _InicioAdministradorViewState extends State<InicioAdministradorView>
     if (!confirmado || !mounted) return;
     final viewModel = context.read<AdministracaoUsuariosViewModel>();
     await viewModel.deleteUser(usuario.id);
-    if (mounted) _showOperationFeedback(viewModel);
+    if (!mounted) return;
+    if (viewModel.exclusaoBloqueadaPorHistorico) {
+      viewModel.clearOperationFeedback();
+      await _explicarExclusaoBloqueada(usuario);
+      return;
+    }
+    _showOperationFeedback(viewModel);
+  }
+
+  /// Quem já tem histórico clínico não pode ser excluído (o histórico precisa
+  /// ser preservado). Em vez de só mostrar o erro, oferece inativar a conta.
+  Future<void> _explicarExclusaoBloqueada(UsuarioModel usuario) async {
+    if (!usuario.ativo) {
+      showAppSnackBar(
+        context,
+        'Esta conta já está inativa. Usuários com histórico clínico não podem ser excluídos.',
+      );
+      return;
+    }
+    final inativar = await showAppConfirm(
+      context,
+      title: 'Não é possível excluir',
+      message:
+          '${usuario.nome} tem atendimentos, fichas ou avaliações registrados, e esse histórico precisa ser preservado. Deseja inativar a conta? Ela perde o acesso ao sistema, e o histórico continua guardado.',
+      confirmLabel: 'Inativar conta',
+      cancelLabel: 'Agora não',
+      destructive: false,
+    );
+    if (!inativar || !mounted) return;
+    final viewModel = context.read<AdministracaoUsuariosViewModel>();
+    await viewModel.updateUserStatus(usuario.id, ativo: false);
+    if (mounted) {
+      _showOperationFeedback(
+        viewModel,
+        sucesso: 'Conta de ${usuario.nome} inativada.',
+      );
+    }
   }
 
   void _showOperationFeedback(
