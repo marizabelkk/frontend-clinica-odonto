@@ -1,3 +1,4 @@
+import '../core/network/api_errors.dart';
 import '../models/usuario_model.dart';
 import '../services/repositories/autenticacao_repository.dart';
 import 'sessao_view_model.dart';
@@ -16,6 +17,7 @@ class AdministracaoUsuariosViewModel extends SessaoViewModel {
   String? _loadErrorMessage;
   String? _operationErrorMessage;
   String? _successMessage;
+  bool _exclusaoBloqueadaPorHistorico = false;
 
   List<UsuarioModel> get usuarios => List.unmodifiable(_usuarios);
   Set<int> get usuariosAtualizando => Set.unmodifiable(_usuariosAtualizando);
@@ -24,6 +26,10 @@ class AdministracaoUsuariosViewModel extends SessaoViewModel {
   String? get loadErrorMessage => _loadErrorMessage;
   String? get operationErrorMessage => _operationErrorMessage;
   String? get successMessage => _successMessage;
+
+  /// A API recusou a exclusão porque o usuário tem histórico (atendimentos,
+  /// fichas ou avaliações). Nesse caso a saída é inativar a conta.
+  bool get exclusaoBloqueadaPorHistorico => _exclusaoBloqueadaPorHistorico;
 
   Future<void> loadUsers() async {
     _isLoading = true;
@@ -135,12 +141,14 @@ class AdministracaoUsuariosViewModel extends SessaoViewModel {
   }
 
   Future<void> deleteUser(int id) async {
+    _exclusaoBloqueadaPorHistorico = false;
     _beginSaving();
     try {
       await _repository.deleteUsuario(id);
       _usuarios = _usuarios.where((usuario) => usuario.id != id).toList();
       _successMessage = 'Usuário excluído.';
     } catch (error) {
+      _exclusaoBloqueadaPorHistorico = isConflictError(error);
       _operationErrorMessage = AutenticacaoRepository.userMessageFor(error);
     } finally {
       _finishSaving();

@@ -339,6 +339,55 @@ void main() {
     expect(find.textContaining('João Aluno'), findsNothing);
   });
 
+  testWidgets('excluir bloqueado por histórico oferece inativar a conta', (
+    tester,
+  ) async {
+    final adapter = await _abrirUsuarios(tester);
+    adapter.exclusaoBloqueada = true;
+    await _acao(tester, 'Excluir', 0);
+    await tester.tap(find.widgetWithText(FilledButton, 'Excluir'));
+    await tester.pumpAndSettle();
+    expect(find.text('Não é possível excluir'), findsOneWidget);
+    expect(
+      find.textContaining('histórico precisa ser preservado'),
+      findsOneWidget,
+    );
+    expect(adapter.requests.where((r) => r.method == 'PATCH'), isEmpty);
+
+    await tester.tap(find.text('Inativar conta'));
+    await tester.pumpAndSettle();
+    final status = adapter.requests.singleWhere((r) => r.method == 'PATCH');
+    expect(status.path, 'usuarios/7/status');
+    expect(status.data, {'ativo': false});
+    expect(find.textContaining('João Aluno'), findsWidgets);
+    expect(find.text('Inativo'), findsNWidgets(2));
+  });
+
+  testWidgets('excluir bloqueado: "Agora não" não altera nada', (tester) async {
+    final adapter = await _abrirUsuarios(tester);
+    adapter.exclusaoBloqueada = true;
+    await _acao(tester, 'Excluir', 0);
+    await tester.tap(find.widgetWithText(FilledButton, 'Excluir'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Agora não'));
+    await tester.pumpAndSettle();
+    expect(adapter.requests.where((r) => r.method == 'PATCH'), isEmpty);
+    expect(find.textContaining('João Aluno'), findsWidgets);
+  });
+
+  testWidgets('excluir bloqueado em conta já inativa só explica', (
+    tester,
+  ) async {
+    final adapter = await _abrirUsuarios(tester);
+    adapter.exclusaoBloqueada = true;
+    await _acao(tester, 'Excluir', 1);
+    await tester.tap(find.widgetWithText(FilledButton, 'Excluir'));
+    await tester.pumpAndSettle();
+    expect(find.text('Não é possível excluir'), findsNothing);
+    expect(find.textContaining('já está inativa'), findsOneWidget);
+    expect(adapter.requests.where((r) => r.method == 'PATCH'), isEmpty);
+  });
+
   testWidgets('redefinir senha usa a mesma chamada de edição', (tester) async {
     final adapter = await _abrirUsuarios(tester);
     await _acao(tester, 'Redefinir senha', 1);
@@ -480,6 +529,7 @@ class _FakeAdapter implements HttpClientAdapter {
 
   final List<Map<String, Object?>> usuarios;
   bool usuariosFalham = false;
+  bool exclusaoBloqueada = false;
 
   final String? activationError;
   final List<RequestOptions> requests = [];
@@ -524,6 +574,15 @@ class _FakeAdapter implements HttpClientAdapter {
           ...options.data as Map,
         },
       ),
+      ('DELETE', final path)
+          when exclusaoBloqueada && path.startsWith('usuarios/') =>
+        (
+          409,
+          {
+            'detail':
+                'O usuário possui atendimentos ou registros vinculados e não pode ser excluído. Inative a conta em vez disso.',
+          },
+        ),
       ('DELETE', 'usuarios/7') => (200, const <String, Object>{}),
       ('GET', 'dashboard/coordenacao') => (
         200,

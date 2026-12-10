@@ -32,6 +32,11 @@ bool semConexao(DioException error) =>
     error.type == DioExceptionType.receiveTimeout ||
     error.type == DioExceptionType.sendTimeout;
 
+/// A API recusou por conflito com o estado atual (HTTP 409).
+/// Ex.: excluir quem já tem atendimentos, fichas ou avaliações registrados.
+bool isConflictError(Object error) =>
+    error is DioException && error.response?.statusCode == 409;
+
 /// Mensagem amigável para qualquer falha de chamada à API.
 /// Mostra o `detail` do servidor em erros 4xx e no 503 (que traz a orientação
 /// de como resolver, ex.: banco não inicializado).
