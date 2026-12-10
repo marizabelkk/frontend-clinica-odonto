@@ -197,7 +197,7 @@ class _CadastrarPacienteViewState extends State<CadastrarPacienteView> {
           ),
           AppTextField(
             label: 'RG',
-            hint: 'Número e órgão emissor',
+            hint: 'Ex.: 12.345.678-9',
             icon: Icons.credit_card,
             controller: _rgController,
             textInputAction: TextInputAction.next,

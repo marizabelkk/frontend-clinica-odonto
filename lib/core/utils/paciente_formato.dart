@@ -36,22 +36,24 @@ String formatarTelefone(String valor) {
   return '(${n.substring(0, 2)}) ${n.substring(2, meio)}-${n.substring(meio)}';
 }
 
-/// RG só com números, nos tamanhos usuais:
-/// 7 dígitos `1.234.567`, 8 dígitos `1.234.567-8`, 9 dígitos `12.345.678-9`.
-/// Com pontuação, letras ou órgão emissor (`1.234.567 SSP/PB`), ou em outro
-/// tamanho, fica como foi cadastrado: registros antigos não mudam.
+/// RG cadastrado só com números (5 a 14 dígitos, o último podendo ser `X`):
+/// o último caractere vai depois do traço e o resto ganha pontos de três em
+/// três a partir da direita, como no CPF. `123456789` vira `12.345.678-9`,
+/// `12345678X` vira `12.345.678-X` e `12359844712` vira `1.235.984.471-2`.
+/// Com pontuação, espaços no meio ou letras (`1.234.567 SSP/PB`), ou fora
+/// desses tamanhos, fica como foi cadastrado: nada é perdido nem embaralhado.
 String formatarRg(String valor) {
   final rg = valor.trim();
-  if (!RegExp(r'^\d+$').hasMatch(rg)) return rg;
-  return switch (rg.length) {
-    7 => '${rg[0]}.${rg.substring(1, 4)}.${rg.substring(4)}',
-    8 => '${rg[0]}.${rg.substring(1, 4)}.${rg.substring(4, 7)}-${rg[7]}',
-    9 =>
-      '${rg.substring(0, 2)}.${rg.substring(2, 5)}.${rg.substring(5, 8)}-${rg[8]}',
-    _ => rg,
-  };
+  if (!RegExp(r'^\d{4,13}[\dxX]$').hasMatch(rg)) return rg;
+  final corpo = rg.substring(0, rg.length - 1);
+  final digito = rg[rg.length - 1].toUpperCase();
+  final grupos = <String>[];
+  for (var fim = corpo.length; fim > 0; fim -= 3) {
+    grupos.insert(0, corpo.substring(fim < 3 ? 0 : fim - 3, fim));
+  }
+  return '${grupos.join('.')}-$digito';
 }
 
-/// `RG 1.234.567`; null quando não há RG.
+/// `RG 12.345.678-9`; null quando não há RG.
 String? rgDoPaciente(String? rg) =>
     (rg ?? '').trim().isEmpty ? null : 'RG ${formatarRg(rg!)}';

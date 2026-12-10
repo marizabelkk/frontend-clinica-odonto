@@ -274,7 +274,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cadastrar paciente').last);
     await tester.pumpAndSettle();
-    expect(find.text('Número e órgão emissor'), findsOneWidget);
+    expect(find.text('Ex.: 12.345.678-9'), findsOneWidget);
+    expect(find.textContaining('emissor'), findsNothing);
     final campos = find.byType(TextFormField);
     for (final (i, texto) in [
       (0, 'Ana Lima'),

@@ -113,8 +113,8 @@ void main() {
       final aluno = perfil == 'ALUNO';
       Matcher se(bool v) => v ? findsOneWidget : findsNothing;
       expect(naTela(find.byTooltip('Editar paciente')), se(aluno));
-      // cabeçalho do prontuário: '1234567' formatado
-      expect(naTela(find.text('RG 1.234.567')), findsOneWidget);
+      // cabeçalho do prontuário: '12359844712' com pontos e traço
+      expect(naTela(find.text('RG 1.235.984.471-2')), findsOneWidget);
       await tocar(tester, aba('Atendimentos'));
       // rascunho não aparece para o professor; o resto, sim
       expect(naTela(find.byType(AppListItem)), findsNWidgets(aluno ? 5 : 4));
@@ -168,7 +168,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(FormularioSemiologiaView),
-          matching: find.textContaining('RG 1.234.567'),
+          matching: find.textContaining('RG 1.235.984.471-2'),
         ),
         findsOneWidget,
       );
@@ -541,7 +541,7 @@ const _paciente = {
   'prontuario_id': 111,
   'nome_completo': 'Bruno Lima',
   'cpf': '12345678901',
-  'rg': '1234567',
+  'rg': '12359844712',
   'sexo': 'Masculino',
   'data_nascimento': '1990-05-10',
   'celular': '83999990000',

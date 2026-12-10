@@ -8,14 +8,27 @@ import 'package:ondonto_uninassau/views/atendimentos/widgets/cartao_paciente_fic
 
 void main() {
   group('formatarRg', () {
-    test('só números nos tamanhos usuais', () {
-      expect(formatarRg('1234567'), '1.234.567');
-      expect(formatarRg('12345678'), '1.234.567-8');
-      expect(formatarRg('123456789'), '12.345.678-9');
-      expect(formatarRg(' 1234567 '), '1.234.567');
+    test('só números ganham pontos e traço em qualquer tamanho usual', () {
+      for (final (rg, esperado) in [
+        ('12345', '1.234-5'),
+        ('1234567', '123.456-7'),
+        ('12345678', '1.234.567-8'),
+        ('123456789', '12.345.678-9'),
+        ('1234567890', '123.456.789-0'),
+        ('12359844712', '1.235.984.471-2'),
+        ('12345678901234', '1.234.567.890.123-4'),
+        (' 1234567 ', '123.456-7'),
+      ]) {
+        expect(formatarRg(rg), esperado, reason: rg);
+      }
     });
 
-    test('registros antigos ficam como estão', () {
+    test('o X do dígito verificador fica, em maiúscula', () {
+      expect(formatarRg('12345678X'), '12.345.678-X');
+      expect(formatarRg('12345678x'), '12.345.678-X');
+    });
+
+    test('valores já pontuados, com letras ou fora do tamanho ficam', () {
       for (final rg in [
         '1.234.567',
         '12.345.678-9',
@@ -23,8 +36,9 @@ void main() {
         'SSP/PB 1234567',
         '1234567-SSP',
         'MG-12.345.678',
-        '12345',
-        '1234567890',
+        'X12345678',
+        '1234',
+        '123456789012345',
       ]) {
         expect(formatarRg(rg), rg, reason: rg);
       }
